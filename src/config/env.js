@@ -46,9 +46,28 @@ function readOrigins() {
     .filter(Boolean);
 }
 
+/**
+ * Parse a boolean environment variable. Used for DB_SSL and READ_ONLY, where a
+ * typo like `TRUE ` or `yes` should not silently become "false".
+ */
+function readBoolean(name, fallback) {
+  const raw = read(name, fallback ? 'true' : 'false').toLowerCase();
+  if (['true', '1', 'yes'].includes(raw)) return true;
+  if (['false', '0', 'no'].includes(raw)) return false;
+  throw new Error(`${name} must be true or false (got "${raw}").`);
+}
+
 const env = {
   nodeEnv: read('NODE_ENV', 'development'),
   port: readPort('PORT', 3000),
+
+  /**
+   * Block POST/PUT/PATCH/DELETE entirely.
+   *
+   * Off by default so local development keeps full CRUD. The public demo sets
+   * `READ_ONLY=true` so visitors can browse but cannot modify the sample data.
+   */
+  readOnly: readBoolean('READ_ONLY', false),
 
   db: {
     host: read('DB_HOST', 'localhost'),
@@ -56,6 +75,8 @@ const env = {
     user: read('DB_USER'),
     password: read('DB_PASSWORD'),
     database: read('DB_NAME'),
+    // Managed MySQL providers require TLS. Off by default for a local server.
+    ssl: readBoolean('DB_SSL', false),
   },
 
   corsOrigins: readOrigins(),
