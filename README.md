@@ -4,10 +4,20 @@ A REST API for student records built with **Node.js, Express 4 and MySQL 8**, us
 `mysql2` connection pool. It is the backend for the Week 2 React app and the base for the
 Week 4 full-stack build.
 
-It is a **local internship demo**, not a public production service: there is no
-authentication, and the write endpoints are open to anyone who can reach the port.
-
 **Repository:** <https://github.com/AdityaJoshi1027/student-management-api>
+**Live API:** <https://student-management-api-k1mm.onrender.com/api/students>
+**Live health check:** <https://student-management-api-k1mm.onrender.com/api/health>
+
+> **The live deployment is read-only.** `GET` endpoints work for anyone; `POST`, `PUT` and
+> `DELETE` return **403** with `READ_ONLY`, because there is no authentication and an open
+> write API would let anyone erase the sample data. Locally `READ_ONLY=false` by default, so
+> full CRUD works — see [Quick start](#quick-start).
+>
+> The live API is also shared with the [Week 4 full-stack app](https://aditya-student-management.netlify.app),
+> since Week 4 uses this same code as its backend.
+>
+> **First request is slow:** the API runs on Render's free tier, which sleeps after 15
+> minutes idle and takes up to a minute to wake.
 
 ---
 
@@ -290,6 +300,35 @@ course, semester, phone`. A record from the React app can be POSTed unchanged.
 
 `phone` is `NULL` in SQL but always `''` in JSON, so the frontend never binds `null` to an
 `<input>`.
+
+---
+
+## Deployment
+
+Deployed on **Render** (free web service) with **TiDB Cloud Starter** as the MySQL-compatible
+database, because there is no free MySQL left on the obvious hosts (Aiven discontinued it;
+Render's free databases are Postgres only).
+
+| Setting | Value |
+| --- | --- |
+| Live API | <https://student-management-api-k1mm.onrender.com> |
+| `READ_ONLY` | `true` — writes return 403 |
+| `DB_SSL` | `true` — TiDB requires TLS |
+| Blueprint | [`render.yaml`](render.yaml) |
+| Cloud schema | [`schema-cloud.sql`](schema-cloud.sql) — no `CREATE DATABASE` |
+
+Two files exist specifically for hosted databases:
+
+- **`schema-cloud.sql`** — TiDB hands you a fixed database (`test`) and does not allow
+  `CREATE DATABASE`, so `schema.sql` fails there. This version creates only the table.
+- **`render.yaml`** — a Render Blueprint. Secrets are marked `sync: false`, so they are
+  entered in the dashboard and never committed.
+
+`DB_SSL=true` enables TLS with certificate verification (`rejectUnauthorized: true`). It is
+off by default so a local MySQL without a certificate still works.
+
+Full walkthrough, including the free-tier limits and the read-only rationale, is in the
+Week 4 repo: [docs/DEPLOYMENT.md](https://github.com/AdityaJoshi1027/student-management-fullstack/blob/main/docs/DEPLOYMENT.md).
 
 ---
 
